@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⛩️ 萌萌神社 · 御神籤盲抽 ⛩️</title>
+    <style>
+        /* 全局樣式：日式療癒Q版 */
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #fff0f5, #ffdee9);
+            font-family: "Helvetica Neue", Arial, "Microsoft JhengHei", sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .shrine-container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.96);
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 15px 40px rgba(230, 57, 70, 0.15);
+            border: 6px solid #e63946; /* 神社朱紅 */
+            max-width: 400px;
+            width: 90%;
+            position: relative;
+        }
+
+        .torii-gate {
+            font-size: 50px;
+            margin-bottom: -5px;
+            line-height: 1;
+            animation: float 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-5px); }
+        }
+
+        h1 {
+            color: #e63946;
+            font-size: 24px;
+            margin: 10px 0 5px 0;
+            letter-spacing: 2px;
+        }
+
+        .cherry-blossoms {
+            color: #ffb3c1;
+            font-size: 14px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        /* 籤箱場景區：高度留空給紙籤飛出 */
+        .scene {
+            width: 100%;
+            height: 260px;
+            margin: 10px auto;
+            position: relative;
+        }
+
+        /* 日式盲抽木箱整體容器 */
+        .omikuji-box-container {
+            width: 200px;
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        /* 箱子頂部的圓形摸籤孔 */
+        .box-top-hole {
+            width: 110px;
+            height: 16px;
+            background: #3a2514; /* 深色內嵌孔洞 */
+            border-radius: 50%;
+            margin: 0 auto -8px auto;
+            position: relative;
+            z-index: 12;
+            border: 3px solid #5c3d24;
+        }
+
+        /* 木製大籤箱主體 */
+        .box-body {
+            width: 180px;
+            height: 120px;
+            background: linear-gradient(135deg, #f7d6a5, #dca163);
+            border: 4px solid #5c3d24;
+            border-radius: 12px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 10;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 箱子正面的招福標籤 */
+        .box-label {
+            background: #fffdf6;
+            border: 2px solid #5c3d24;
+            padding: 6px 15px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #5c3d24;
+            letter-spacing: 4px;
+            border-radius: 4px;
+            box-shadow: 2px 2px 0px rgba(0,0,0,0.1);
+        }
+
+        /* 箱子搖晃動畫 */
+        @keyframes boxShake {
+            0% { transform: translateX(-50%) translate(0, 0) rotate(0deg); }
+            20% { transform: translateX(-50%) translate(-4px, -2px) rotate(-3deg); }
+            40% { transform: translateX(-50%) translate(4px, -1px) rotate(3deg); }
+            60% { transform: translateX(-50%) translate(-4px, 2px) rotate(-2deg); }
+            80% { transform: translateX(-50%) translate(4px, 1px) rotate(2deg); }
+            100% { transform: translateX(-50%) translate(0, 0) rotate(0deg); }
+        }
+        .shaking {
+            animation: boxShake 0.4s ease-in-out infinite;
+        }
+
+        /* 初始完全隱藏的幸運籤紙 */
+        .lucky-draw-paper {
+            position: absolute;
+            width: 45px;
+            height: 18px;
+            background: #ffffff;
+            border: 2px solid #5c3d24;
+            border-radius: 3px;
+            left: 50%;
+            bottom: 120px; /* 從孔洞位置出發 */
+            transform: translateX(-50%) scale(0);
+            z-index: 5;
+            opacity: 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .lucky-draw-paper::after {
+            content: '御神籤';
+            font-size: 9px;
+            color: #e63946;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* 籤紙從孔洞飛向空中的華麗動畫 */
+        @keyframes flyOutUp {
+            0% { 
+                transform: translateX(-50%) translateY(0) scale(0.2) rotate(0deg); 
+                opacity: 0; 
+            }
+            20% { 
+                opacity: 1; 
+            }
+            100% { 
+                transform: translateX(-50%) translateY(-90px) scale(2.0) rotate(720deg); 
+                opacity: 1; 
+            }
+        }
+        .flying {
+            opacity: 1;
+            z-index: 20; /* 飛到最上層 */
+            animation: flyOutUp 1.2s forwards cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* 按鈕樣式 */
+        .draw-btn {
+            background: linear-gradient(to bottom, #ff6b6b, #e63946);
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(230, 57, 70, 0.3);
+            transition: all 0.2s ease;
+            outline: none;
+            border: 2px solid #fff;
+            letter-spacing: 1px;
+        }
+
+        .draw-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(230, 57, 70, 0.5);
+        }
+
+        .draw-btn:disabled {
+            background: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* 燈箱 (Modal) 樣式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(30, 10, 10, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 100;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: #fffdf9;
+            padding: 30px;
+            border-radius: 25px;
+            width: 80%;
+            max-width: 320px;
+            text-align: center;
+            border: 6px double #e63946;
+            transform: scale(0.7);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        /* 運勢大字 */
+        .fortune-badge {
+            font-size: 38px;
+            font-weight: bold;
+            color: #e63946;
+            border: 3px dashed #e63946;
+            padding: 5px 30px;
+            border-radius: 10px;
+            display: inline-block;
+            margin: 15px 0;
+            background: #fff;
+            letter-spacing: 4px;
+        }
+        
+        .fortune-badge.bad {
+            color: #555;
+            border-color: #555;
+        }
+
+        .fortune-desc {
+            font-size: 15px;
+            color: #444;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        /* 金幣獎勵 */
+        .coin-reward {
+            background: #fff0f3;
+            border: 2px dashed #ff4d4d;
+            padding: 10px;
+            border-radius: 15px;
+            font-size: 17px;
+            font-weight: bold;
+            color: #ff4d4d;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-5px); }
+        }
+
+        .close-btn {
+            background: #5c3d24;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 20px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .close-btn:hover {
+            background: #3a2514;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="shrine-container">
+        <div class="torii-gate">⛩️</div>
+        <h1>萌萌神社</h1>
+        <div class="cherry-blossoms">🌸 誠心祈願·盲抽御神籤 🌸</div>
+        
+        <div class="scene">
+            <div class="lucky-draw-paper" id="lucky-paper"></div>
+
+            <div class="omikuji-box-container" id="box-container">
+                <div class="box-top-hole"></div>
+                <div class="box-body">
+                    <div class="box-label">御神籤</div>
+                </div>
+            </div>
+        </div>
+
+        <button class="draw-btn" id="draw-btn" onclick="pickOmikuji()">從箱子摸一張 🖐️🌸</button>
+    </div>
+
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-content">
+            <h3 style="margin: 0; color: #dca163; letter-spacing: 1px;">🌸 御神籤開箱 🌸</h3>
+            
+            <div class="fortune-badge" id="fortune-title">大吉</div>
+            
+            <div class="fortune-desc" id="fortune-desc">諸事大吉，心想事成！今天做任何事都有如神助喔！</div>
+            
+            <div class="coin-reward">
+                <span>🪙</span>
+                <span>獲得 10 金幣！</span>
+            </div>
+            
+            <button class="close-btn" onclick="closeModal()">領取庇佑 🙏</button>
+        </div>
+    </div>
+
+    <script>
+        // 日本經典吉凶籤詩庫
+        const fortunePool = [
+            { title: "大吉", desc: "好運頂天！心願皆能快速成就，不論學業、財運或戀愛都有極佳的神明守護！", type: "good" },
+            { title: "中吉", desc: "平順豐收之象。身邊即將出現給予重要幫助的貴人，腳踏實地便能收穫碩果。", type: "good" },
+            { title: "小吉", desc: "微小而確實的幸福。今天很適合與朋友相聚，在日常細節中會發現隱藏的小確幸！", type: "good" },
+            { title: "末吉", desc: "好運稍微來得慢一些，只要保持耐心與善良的微笑，美好的轉機就在不遠的前方。", type: "good" },
+            { title: "大凶", desc: "今日運勢稍微低迷。但別擔心！日本神社傳統：抽到大凶代表厄運已到盡頭，接下來每一步都是幸運的開始！", type: "bad" }
+        ];
+
+        const boxContainer = document.getElementById('box-container');
+        const luckyPaper = document.getElementById('lucky-paper');
+        const drawBtn = document.getElementById('draw-btn');
+        const modal = document.getElementById('modal-overlay');
+
+        function pickOmikuji() {
+            // 1. 禁用按鈕防止重複抽取
+            drawBtn.disabled = true;
+
+            // 2. 啟動下方的箱子晃動動畫（模擬手在裡面撈的動態）
+            boxContainer.classList.add('shaking');
+
+            // 3. 晃動 1.2 秒後停止
+            setTimeout(() => {
+                boxContainer.classList.remove('shaking');
+                
+                // 4. 紙籤從箱子頂部的孔洞華麗地「旋轉放大飛向空中」
+                luckyPaper.classList.add('flying');
+
+                // 5. 飛到上方後 (1.2秒)，打開結果燈箱
+                setTimeout(() => {
+                    showResult();
+                }, 1100);
+
+            }, 1200);
+        }
+
+        function showResult() {
+            // 隨機抽取籤詩
+            const randomIndex = Math.floor(Math.random() * fortunePool.length);
+            const result = fortunePool[randomIndex];
+
+            // 替換燈箱內容
+            const titleEl = document.getElementById('fortune-title');
+            titleEl.innerText = result.title;
+            document.getElementById('fortune-desc').innerText = result.desc;
+
+            // 根據吉凶切換燈箱樣式顏色
+            if(result.type === "bad") {
+                titleEl.classList.add('bad');
+            } else {
+                titleEl.classList.remove('bad');
+            }
+
+            // 顯示燈箱
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            // 關閉燈箱
+            modal.classList.remove('active');
+            
+            // 重置幸運紙籤與按鈕狀態，以便下一次抽取
+            luckyPaper.classList.remove('flying');
+            drawBtn.disabled = false;
+        }
+    </script>
+</body>
+</html>
